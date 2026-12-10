@@ -46,6 +46,7 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm test
+      - run: node --test ../demo/*.test.js  # the live demo's replay (demo/README.md)
       - run: npm run build
       # The build is committed (pip install needs no Node): it must match the sources.
       - run: git diff --exit-code -- ../src/dqvouch/static
