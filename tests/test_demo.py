@@ -47,3 +47,26 @@ def test_the_committed_recording_has_no_local_paths():
     record.check_clean(data, [], getpass.getuser())
     assert set(data["stages"]) == {"context", "dimensions", "profiling", "sql_rules", "tests", "results"}
     assert data["stages"]["results"]["data"]["rows"] and data["export"].strip()
+
+
+def test_the_build_is_a_folder_of_plain_files(tmp_path):
+    build = _load("build")
+    out = tmp_path / "dqvouch-demo"
+    build.build(out)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert page.index('src="demo/demo.js"') < page.index('src="assets/index-')  # the demo answers before the app asks
+    assert "/assets/" not in page and 'href="/icon.svg"' not in page  # works from any folder
+    for css in (out / "assets").glob("*.css"):
+        assert "/assets/" not in css.read_text(encoding="utf-8")
+    assert 'class="demo-bar"' in page and 'content="noindex"' in page and 'property="og:image" content="https://' in page
+    for name in ("demo/demo.js", "demo/replay.js", "demo/recording.js", "icon.svg"):
+        assert (out / name).is_file()
+    assert not (out / "demo" / "package.json").exists() and not (out / "demo" / "replay.test.js").exists()
+    build.build(out)  # again over its own folder
+
+
+def test_the_build_never_empties_a_folder_it_did_not_make(tmp_path):
+    (tmp_path / "keep.txt").write_text("mine")
+    with pytest.raises(SystemExit):
+        _load("build").build(tmp_path)
+    assert (tmp_path / "keep.txt").read_text() == "mine"
