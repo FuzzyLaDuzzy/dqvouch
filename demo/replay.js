@@ -47,6 +47,7 @@ export function createRunError(recording, body) {
   const same = ['engine', 'host', 'user'].every((k) => d[k] === s.database[k])
     && Number(d.port) === Number(s.database.port) && (d.database || '') === (s.database.database || '')
     && JSON.stringify(d.schemas || []) === JSON.stringify(s.database.schemas)
+    && (body.sql_dir || '') === (s.sql_dir || '') // the SQL guarantees are the example's
     && (body.model || s.model) === s.model && (body.provider || 'gemini') === (s.provider || 'gemini')
   return same ? null : DEMO_ONLY
 }
@@ -101,7 +102,7 @@ export function resultsFor(recording, review) {
     const row = recorded[spec.id]
     if (!row) continue
     if (valueList(spec) !== valueList(proposed[spec.id])) {
-      rows.push({ ...row, verdict: 'error', observed: null, error: VALUES_EDITED })
+      rows.push({ ...row, verdict: 'error', observed: null, error: VALUES_EDITED, sql: '' })
     } else {
       rows.push(judge(row, spec.threshold || null))
     }

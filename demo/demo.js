@@ -11,6 +11,13 @@ if (start !== location.hash) history.replaceState(null, '', start)
 
 const runs = new Map() // id -> { info, completed, job, startedMs, review, results, history }
 
+// Back or Forward to a run from before a reload: that run was in the page's memory, so a new run instead of an error.
+// Registered before the interface's own listener (this script runs first), so the interface reads the new address.
+addEventListener('hashchange', () => {
+  const id = location.hash.match(/^#\/run\/([^/]+)/)?.[1]
+  if (id && !runs.has(decodeURIComponent(id))) history.replaceState(null, '', '#/new')
+})
+
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const refuse = (status, detail) => json(status, { detail })
 
@@ -21,7 +28,7 @@ function newId() {
   return id
 }
 
-const running = () => [...runs.values()].find((r) => r.job?.status === 'running')
+const running = () => [...runs.values()].find((r) => { tick(r); return r.job?.status === 'running' })
 
 // Moves a running stage on to where it would be now; a finished results stage gets its rows and its history line.
 function tick(run) {
@@ -68,7 +75,7 @@ function answer(method, url, body) {
   if (route === 'GET /api/settings') return json(200, recording.settings)
   if (method === 'PUT' && path.startsWith('/api/secrets/')) return json(200, recording.settings.secrets)
   if (route === 'POST /api/connection/test') {
-    const wrong = createRunError(recording, { database: body?.database })
+    const wrong = createRunError(recording, { ...recording.info.settings, database: body?.database })
     return json(200, wrong ? { ok: false, error: wrong } : recording.connection)
   }
   if (route === 'POST /api/gemini/test') return json(200, recording.gemini)

@@ -70,3 +70,9 @@ def test_the_build_never_empties_a_folder_it_did_not_make(tmp_path):
     with pytest.raises(SystemExit):
         _load("build").build(tmp_path)
     assert (tmp_path / "keep.txt").read_text() == "mine"
+
+
+def test_the_secrets_are_read_as_dqvouch_reads_the_env(tmp_path):  # python-dotenv: a comment after a value is not part of it
+    env = tmp_path / ".env"
+    env.write_text('GEMINI_API_KEY=abcdefghij  # mine\nOTHER="quoted value"\n', encoding="utf-8")
+    assert record._env_values(env) == ["abcdefghij", "quoted value"]

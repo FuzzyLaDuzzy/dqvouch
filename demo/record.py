@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 from unittest import mock
 
+from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 from google import genai
 
@@ -130,12 +131,8 @@ def record(config: Path, env: Path, poll: float = 0.2) -> dict:
         return scrub(scrub(scrub(data, ROOT), Path(tmp)), config.resolve().parent)
 
 
-def _env_values(env: Path) -> list[str]:
-    values = []
-    for line in env.read_text(encoding="utf-8-sig").splitlines():
-        if "=" in line and not line.lstrip().startswith("#"):
-            values.append(line.split("=", 1)[1].strip().strip("'\""))
-    return values
+def _env_values(env: Path) -> list[str]:  # read as dqvouch reads it (config.py)
+    return [v for v in dotenv_values(env, encoding="utf-8-sig").values() if v]
 
 
 def main(argv=None) -> None:

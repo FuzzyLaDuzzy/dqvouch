@@ -16,7 +16,7 @@ const metric = { id: 'm1', check_id: 'completeness:orders', metric: 'null_rate',
 const row = (check_id, extra = {}) => ({ check_id, verdict: 'fail', observed: 4, error: null, expected: 'status IN (a, b)',
   threshold: { operator: 'less_than_or_equal', value: 0 }, description: 'd', sql: `SELECT ${check_id};`, ...extra })
 const rec = {
-  info: { settings: { database: DB, model: 'gemini-3.5-flash-lite', provider: 'gemini' } },
+  info: { settings: { database: DB, sql_dir: 'examples/orders/sql', model: 'gemini-3.5-flash-lite', provider: 'gemini' } },
   stages: {
     context: { seconds: 3, messages: [], data: { asset_contexts: { 'staging.orders': {}, 'analytic.fact_orders': {} } } },
     tests: { seconds: 9, messages: [], data: { test_specifications: [spec('t1'), spec('t2'), spec('t3'), spec('t4')],
@@ -52,8 +52,10 @@ test('a stage runs 2 to 4 seconds, its recorded messages in proportion', () => {
 })
 
 test('a new run must be the recorded example', () => {
-  const body = { database: { ...DB }, model: 'gemini-3.5-flash-lite', provider: 'gemini' }
+  const body = { database: { ...DB }, sql_dir: 'examples/orders/sql', model: 'gemini-3.5-flash-lite', provider: 'gemini' }
   assert.equal(createRunError(rec, body), null)
+  assert.equal(createRunError(rec, { ...body, sql_dir: null }), DEMO_ONLY) // no SQL: no guarantees from the example's
+  assert.equal(createRunError(rec, { ...body, sql_dir: 'C:\\mine\\sql' }), DEMO_ONLY)
   assert.equal(createRunError(rec, { ...body, database: { ...DB, host: 'db.example.com' } }), DEMO_ONLY)
   assert.equal(createRunError(rec, { ...body, database: { ...DB, schemas: ['landing'] } }), DEMO_ONLY)
   assert.equal(createRunError(rec, { ...body, database: { ...DB, user: 'me' } }), DEMO_ONLY)
@@ -88,10 +90,11 @@ test('the results follow the review: decisions, edited limits, edited value list
   assert.equal(by.t2.verdict, 'error')
   assert.equal(by.t2.error, VALUES_EDITED)
   assert.equal(by.t2.observed, null)
+  assert.equal(by.t2.sql, '') // it did not run
   assert.equal(by.m1.verdict, 'fail')
   assert.equal(by.m1.expected, 'less_than_or_equal 0.05')
   assert.match(by.m1.description, /stays less_than_or_equal 0\.05\.$/)
-  assert.equal(res.sql, 'SELECT t1;\n\nSELECT t2;')
+  assert.equal(res.sql, 'SELECT t1;')
   assert.equal(res.seconds, 5)
 })
 
