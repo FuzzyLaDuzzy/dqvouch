@@ -14,11 +14,9 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from unittest import mock
 
 from dotenv import dotenv_values
 from fastapi.testclient import TestClient
-from google import genai
 
 from dqvouch.server import create_app
 
@@ -68,17 +66,9 @@ def check_clean(data, secrets: list[str], user: str) -> None:
             raise SystemExit(f"refusing to save the recording: it contains a value from .env at {where}")
 
 
-def _list_models(api_key: str) -> list[str]:
-    """dqvouch.llm.list_models as it should be: with google-genai 3.1 the client it makes on the fly is closed before
-    the list is read ("the client has been closed"), so it is kept in a variable here."""
-    client = genai.Client(api_key=api_key)
-    return sorted(m.name.removeprefix("models/") for m in client.models.list()
-                  if "generateContent" in (m.supported_actions or []))
-
-
 def record(config: Path, env: Path, poll: float = 0.2) -> dict:
     """Runs the orders example through the real server and returns what each request the interface makes got."""
-    with tempfile.TemporaryDirectory() as tmp, mock.patch("dqvouch.server.list_models", _list_models):
+    with tempfile.TemporaryDirectory() as tmp:
         app = create_app(Path(tmp) / "runs", env, config, schedule_check_seconds=None)
         client = TestClient(app, base_url="http://127.0.0.1")
 

@@ -23,6 +23,20 @@ def test_list_models_keeps_generate_content_models(monkeypatch):
     assert list_models("k") == ["gemini-3.5-flash-lite", "gemini-x"]
 
 
+def test_list_models_reads_every_page_with_the_real_client(monkeypatch, openai_server):
+    # google-genai 3.1 closes the connection when a Client is garbage-collected: a Client nobody kept was closed
+    # before the list's second page was asked for ("Cannot send a request, as the client has been closed")
+    real_client = llm_module.genai.Client
+    base_url = openai_server["url"].removesuffix("/v1")
+    monkeypatch.setattr(llm_module.genai, "Client", lambda api_key: real_client(
+        api_key=api_key, http_options=llm_module.genai.types.HttpOptions(base_url=base_url)))
+    openai_server["answers"] = [
+        (200, {"models": [{"name": "models/gemini-a", "supportedGenerationMethods": ["generateContent"]}], "nextPageToken": "2"}),
+        (200, {"models": [{"name": "models/gemini-b", "supportedGenerationMethods": ["generateContent"]}]})]
+    assert list_models("k") == ["gemini-a", "gemini-b"]
+    assert len(openai_server["requests"]) == 2
+
+
 def test_retries_are_reported_and_cleared(monkeypatch):
     answers = [RuntimeError("503 UNAVAILABLE"), RuntimeError("503 UNAVAILABLE"), SimpleNamespace(text="ok")]
 

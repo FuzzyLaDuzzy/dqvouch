@@ -227,5 +227,6 @@ def extract_dq_json(llm_response_text: str) -> dict:
 def list_models(api_key: str) -> list[str]:
     """The Gemini models this key can use to generate text, by name without the "models/" prefix. A bad key raises
     whatever the client raises."""
-    models = genai.Client(api_key=api_key).models.list()
-    return sorted(m.name.removeprefix("models/") for m in models if "generateContent" in (m.supported_actions or []))
+    client = genai.Client(api_key=api_key)  # kept until the last page is read: google-genai closes it when collected
+    return sorted(m.name.removeprefix("models/") for m in client.models.list()
+                  if "generateContent" in (m.supported_actions or []))
